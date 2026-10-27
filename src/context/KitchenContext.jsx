@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { DEFAULT_RECIPES } from '../data/recipes';
 import { 
@@ -12,6 +13,8 @@ import {
 const KitchenContext = createContext();
 
 export const KitchenProvider = ({ children }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const recipes = DEFAULT_RECIPES;
   const pantry = useSelector(selectPantryItems);
@@ -19,8 +22,20 @@ export const KitchenProvider = ({ children }) => {
   const [timers, setTimers] = useState([]);
   const [isTimerDrawerOpen, setIsTimerDrawerOpen] = useState(false);
 
-  const [currentPage, setCurrentPage] = useState('home');
+  const currentPage = location.pathname === '/pantry'
+    ? 'pantry'
+    : location.pathname.startsWith('/cooking')
+      ? 'cooking'
+      : location.pathname === '/recipes'
+        ? 'recipes'
+        : 'home';
+
   const [activeRecipeId, setActiveRecipeId] = useState(DEFAULT_RECIPES[0].id);
+
+  const setCurrentPage = (page) => {
+    const target = page === 'home' ? '/' : `/${page}`;
+    navigate(target);
+  };
 
   const [toasts, setToasts] = useState([]);
 
@@ -138,8 +153,12 @@ export const KitchenProvider = ({ children }) => {
   };
 
   const navigateToCooking = (recipeId) => {
-    setActiveRecipeId(recipeId);
-    setCurrentPage('cooking');
+    if (recipeId) {
+      setActiveRecipeId(recipeId);
+      navigate(`/cooking/${recipeId}`);
+    } else {
+      navigate('/cooking');
+    }
   };
 
   return (

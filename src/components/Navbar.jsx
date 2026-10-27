@@ -1,64 +1,61 @@
 import React from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
 import { selectPantryCount } from '../store/pantrySlice';
 import { Utensils, Home, BookOpen, Flame, Box, Timer } from 'lucide-react';
 
 export const Navbar = () => {
-  const { currentPage, setCurrentPage, timers, setIsTimerDrawerOpen } = useKitchen();
+  const { timers, setIsTimerDrawerOpen } = useKitchen();
   const pantryCount = useSelector(selectPantryCount);
 
   return (
     <nav className="navbar navbar-expand-lg navbar-auracook">
       <div className="container-fluid">
-        <a 
+        <Link 
           className="navbar-brand-auracook" 
-          href="#" 
-          onClick={(e) => { e.preventDefault(); setCurrentPage('home'); }}
+          to="/"
         >
           <Utensils className="me-2" /> AuraCook
-        </a>
+        </Link>
 
         <div className="collapse navbar-collapse show" id="navbarContent">
           <ul className="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
             <li className="nav-item">
-              <a 
-                className={`nav-link-auracook ${currentPage === 'home' ? 'active' : ''}`}
-                href="#"
-                onClick={(e) => { e.preventDefault(); setCurrentPage('home'); }}
+              <NavLink 
+                to="/"
+                end
+                className={({ isActive }) => `nav-link-auracook ${isActive ? 'active' : ''}`}
               >
                 <Home size={18} /> Home
-              </a>
+              </NavLink>
             </li>
             <li className="nav-item">
-              <a 
-                className={`nav-link-auracook ${currentPage === 'recipes' ? 'active' : ''}`}
-                href="#"
-                onClick={(e) => { e.preventDefault(); setCurrentPage('recipes'); }}
+              <NavLink 
+                to="/recipes"
+                className={({ isActive }) => `nav-link-auracook ${isActive ? 'active' : ''}`}
               >
                 <BookOpen size={18} /> Recipes
-              </a>
+              </NavLink>
             </li>
             <li className="nav-item">
-              <a 
-                className={`nav-link-auracook ${currentPage === 'cooking' ? 'active' : ''}`}
-                href="#"
-                onClick={(e) => { e.preventDefault(); setCurrentPage('cooking'); }}
+              <NavLink 
+                to="/cooking"
+                className={({ isActive }) => `nav-link-auracook ${isActive ? 'active' : ''}`}
               >
                 <Flame size={18} /> Cooking Mode
-              </a>
+              </NavLink>
             </li>
             <li className="nav-item">
-              <a 
-                className={`nav-link-auracook ${currentPage === 'pantry' ? 'active' : ''}`}
-                href="#"
-                onClick={(e) => { e.preventDefault(); setCurrentPage('pantry'); }}
+              <NavLink 
+                to="/pantry"
+                className={({ isActive }) => `nav-link-auracook ${isActive ? 'active' : ''}`}
               >
                 <Box size={18} /> Pantry
                 <span className="badge rounded-pill bg-light text-dark ms-1" style={{ fontSize: '0.72rem' }}>
                   {pantryCount}
                 </span>
-              </a>
+              </NavLink>
             </li>
           </ul>
 
