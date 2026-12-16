@@ -1,7 +1,7 @@
 import React from 'react';
 import { useKitchen } from '../context/KitchenContext';
 import { RecipeCard } from '../components/RecipeCard';
-import { Sparkles, Compass, Play, Warehouse, Timer, Flame, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Sparkles, Compass, Play, Warehouse, Timer, Flame, ShoppingBag, ArrowRight } from '../components/Icons';
 
 export const HomePage = () => {
   const { recipes, setCurrentPage, setIsTimerDrawerOpen } = useKitchen();

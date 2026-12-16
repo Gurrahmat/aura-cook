@@ -1,14 +1,19 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
 import { selectPantryItems } from '../store/pantrySlice';
-import { X, ShoppingBag, Check, Flame } from 'lucide-react';
+import { X, ShoppingBag, Check, Flame } from './Icons';
+import { ServingsSelector } from './ServingsSelector';
+import { scaleAmount, formatAmount, scaleInstructionText } from '../utils/recipeScaling';
 
 export const RecipeDetailModal = ({ recipe, onClose }) => {
-  const { navigateToCooking } = useKitchen();
+  const { navigateToCooking, getRecipeServings, setRecipeServings, resetRecipeServings } = useKitchen();
   const pantry = useSelector(selectPantryItems);
   if (!recipe) return null;
 
+  const activeServings = getRecipeServings(recipe);
+  const isScaled = activeServings !== recipe.servings;
   const pantryNames = pantry.filter(i => i.status !== 'Out of Stock').map(i => i.name.toLowerCase());
 
   return (
@@ -35,21 +40,46 @@ export const RecipeDetailModal = ({ recipe, onClose }) => {
                 <div className="d-flex flex-wrap gap-2 mb-3">
                   <span className="badge bg-sage">{recipe.category}</span>
                   <span className="badge bg-terracotta">{recipe.difficulty}</span>
-                  <span className="badge bg-secondary">{recipe.servings} Servings</span>
+                  <span className="badge bg-secondary">
+                    {activeServings} {activeServings === 1 ? 'Person' : 'Persons'}
+                  </span>
                 </div>
                 <p className="text-muted small">{recipe.description}</p>
               </div>
 
               <div className="col-md-7">
-                <h5 className="font-serif border-bottom pb-2 mb-3 d-flex align-items-center">
-                  <ShoppingBag size={18} className="me-2 text-terracotta" /> Required Ingredients
+                <ServingsSelector
+                  servings={activeServings}
+                  baseServings={recipe.servings}
+                  onChange={(val) => setRecipeServings(recipe.id, val)}
+                  onReset={() => resetRecipeServings(recipe.id)}
+                />
+
+                <h5 className="font-serif border-bottom pb-2 mb-3 d-flex align-items-center justify-content-between">
+                  <span className="d-flex align-items-center">
+                    <ShoppingBag size={18} className="me-2 text-terracotta" /> Required Ingredients
+                  </span>
+                  <small className="text-muted font-sans fw-normal" style={{ fontSize: '0.78rem' }}>
+                    For {activeServings} {activeServings === 1 ? 'person' : 'persons'}
+                  </small>
                 </h5>
                 <ul className="list-group list-group-flush mb-4">
                   {recipe.ingredients.map((ing, idx) => {
                     const inPantry = pantryNames.some(p => p.includes(ing.name.toLowerCase()) || ing.name.toLowerCase().includes(p));
+                    const scaledQty = formatAmount(scaleAmount(ing.amount, recipe.servings, activeServings));
                     return (
                       <li key={idx} className="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0">
-                        <span>{ing.amount} {ing.unit} <strong>{ing.name}</strong></span>
+                        <span>
+                          <span className={isScaled ? 'text-terracotta fw-bold' : ''}>
+                            {scaledQty} {ing.unit}
+                          </span>{' '}
+                          <strong>{ing.name}</strong>
+                          {isScaled && (
+                            <span className="text-muted small ms-1">
+                              (base: {ing.amount} {ing.unit})
+                            </span>
+                          )}
+                        </span>
                         {inPantry ? (
                           <span className="badge bg-success-subtle text-success"><Check size={12} className="me-1" />In Stock</span>
                         ) : (
@@ -63,7 +93,9 @@ export const RecipeDetailModal = ({ recipe, onClose }) => {
                 <h5 className="font-serif border-bottom pb-2 mb-3">Instructions Overview</h5>
                 <ol className="ps-3 text-muted small">
                   {recipe.instructions.map((inst, idx) => (
-                    <li key={idx} className="mb-2">{inst.text}</li>
+                    <li key={idx} className="mb-2">
+                      {scaleInstructionText(inst.text, recipe.servings, activeServings)}
+                    </li>
                   ))}
                 </ol>
               </div>
@@ -71,6 +103,9 @@ export const RecipeDetailModal = ({ recipe, onClose }) => {
           </div>
 
           <div className="modal-footer border-0 p-4 pt-0">
+            <Link to={`/recipes/${recipe.id}`} className="btn btn-outline-secondary me-auto" onClick={onClose}>
+              Full Recipe Page
+            </Link>
             <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
             <button 
               type="button" 

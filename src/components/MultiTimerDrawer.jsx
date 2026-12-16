@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useKitchen } from '../context/KitchenContext';
-import { Timer, Plus, Play, Pause, RotateCcw, Trash2, X } from 'lucide-react';
+import { Timer, Plus, Play, Pause, RotateCcw, Trash2 } from './Icons';
 
 export const MultiTimerDrawer = () => {
   const { timers, isTimerDrawerOpen, setIsTimerDrawerOpen, createTimer, toggleTimerPause, resetTimer, deleteTimer } = useKitchen();
@@ -8,14 +8,30 @@ export const MultiTimerDrawer = () => {
   const [customName, setCustomName] = useState('');
   const [customMins, setCustomMins] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
 
   const handleAddTimer = (e) => {
     e.preventDefault();
+    const errors = {};
+    const trimmedName = customName.trim();
     const mins = parseInt(customMins, 10);
-    if (isNaN(mins) || mins <= 0) return;
-    createTimer(customName || 'Kitchen Timer', mins * 60);
+
+    if (trimmedName.length < 2) {
+      errors.name = 'Timer name must be at least 2 characters.';
+    }
+    if (Number.isNaN(mins) || mins < 1 || mins > 240) {
+      errors.mins = 'Duration must be between 1 and 240 minutes.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    createTimer(trimmedName, mins * 60);
     setCustomName('');
     setCustomMins('');
+    setFormErrors({});
     setShowAddForm(false);
   };
 
@@ -52,30 +68,40 @@ export const MultiTimerDrawer = () => {
               <Plus size={18} className="me-1" /> Add Custom Timer
             </button>
           ) : (
-            <form onSubmit={handleAddTimer} className="glass-panel p-3">
+            <form onSubmit={handleAddTimer} className="glass-panel p-3" noValidate>
               <div className="mb-2">
                 <input 
                   type="text" 
-                  className="form-control form-control-sm"
+                  className={`form-control form-control-sm ${formErrors.name ? 'is-invalid' : ''}`}
                   placeholder="Timer Name (e.g. Pasta)"
+                  aria-label="Timer Name"
                   value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
+                  onChange={(e) => {
+                    setCustomName(e.target.value);
+                    setFormErrors((prev) => ({ ...prev, name: undefined }));
+                  }}
                 />
+                {formErrors.name && <div className="invalid-feedback">{formErrors.name}</div>}
               </div>
               <div className="mb-2">
                 <input 
                   type="number" 
-                  className="form-control form-control-sm"
+                  className={`form-control form-control-sm ${formErrors.mins ? 'is-invalid' : ''}`}
                   placeholder="Duration (Minutes)"
+                  aria-label="Duration in Minutes"
                   value={customMins}
-                  onChange={(e) => setCustomMins(e.target.value)}
-                  required
+                  onChange={(e) => {
+                    setCustomMins(e.target.value);
+                    setFormErrors((prev) => ({ ...prev, mins: undefined }));
+                  }}
                   min="1"
+                  max="240"
                 />
+                {formErrors.mins && <div className="invalid-feedback">{formErrors.mins}</div>}
               </div>
               <div className="d-flex gap-2">
                 <button type="submit" className="btn btn-auracook-primary btn-sm flex-grow-1">Start</button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAddForm(false)}>Cancel</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowAddForm(false); setFormErrors({}); }}>Cancel</button>
               </div>
             </form>
           )}

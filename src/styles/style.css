@@ -729,3 +729,139 @@ a {
     padding: 2rem 1.25rem;
   }
 }
+
+.servings-full-panel {
+  background: rgba(61, 64, 91, 0.06);
+  border: 1px solid rgba(61, 64, 91, 0.14);
+}
+
+.servings-compact {
+  background: rgba(61, 64, 91, 0.05);
+  border: 1px solid rgba(61, 64, 91, 0.1);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+
+.servings-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: white;
+  border: 1px solid rgba(61, 64, 91, 0.2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.servings-stepper-dark {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.servings-step-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.servings-step-btn:hover:not(:disabled) {
+  background: rgba(224, 122, 95, 0.15);
+  color: var(--c-terracotta);
+}
+
+.servings-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.servings-step-value {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.servings-number-input {
+  width: 44px;
+  border: none;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: transparent;
+  color: var(--text-main);
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.servings-number-input::-webkit-outer-spin-button,
+.servings-number-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.servings-number-input-dark {
+  color: white;
+}
+
+.servings-preset-btn {
+  border: 1px solid rgba(61, 64, 91, 0.18);
+  background: white;
+  color: var(--c-sage);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.servings-preset-btn:hover {
+  border-color: var(--c-terracotta);
+  color: var(--c-terracotta);
+}
+
+.servings-preset-btn.active {
+  background: var(--c-terracotta);
+  border-color: var(--c-terracotta);
+  color: white;
+}
+
+.servings-preset-dark {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.servings-preset-dark:hover {
+  border-color: var(--c-amber);
+  color: var(--c-amber);
+}
+
+.servings-preset-dark.active {
+  background: var(--c-terracotta);
+  border-color: var(--c-terracotta);
+  color: white;
+}
+
+.servings-multiplier-pill {
+  background: rgba(224, 122, 95, 0.15);
+  color: var(--c-terracotta-dark);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.text-terracotta {
+  color: var(--c-terracotta) !important;
+}
+
+.text-amber {
+  color: var(--c-amber) !important;
+}

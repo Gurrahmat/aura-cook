@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
 import { selectPantryCount } from '../store/pantrySlice';
-import { Utensils, Home, BookOpen, Flame, Box, Timer } from 'lucide-react';
+import { Utensils, Home, BookOpen, Flame, Box, Timer } from './Icons';
 
 export const Navbar = () => {
   const { timers, setIsTimerDrawerOpen } = useKitchen();

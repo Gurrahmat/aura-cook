@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
 import { 
@@ -8,7 +8,7 @@ import {
   resetPantryToStaples, 
   selectPantryItems 
 } from '../store/pantrySlice';
-import { Search, Plus, Sparkles, Edit, Trash2, ChefHat, X } from 'lucide-react';
+import { Search, Plus, Sparkles, Edit, Trash2, ChefHat } from '../components/Icons';
 
 const COMMON_INGREDIENTS = [
   { name: "Garlic", category: "Produce", unit: "cloves" },
@@ -66,6 +66,8 @@ export const PantryPage = () => {
   const [formCat, setFormCat] = useState('Produce');
   const [formExpiry, setFormExpiry] = useState('');
   const [formStatus, setFormStatus] = useState('In Stock');
+  const [formErrors, setFormErrors] = useState({});
+  const qtyInputRef = useRef(null);
 
   const openAddModal = () => {
     setEditItem(null);
@@ -75,6 +77,7 @@ export const PantryPage = () => {
     setFormCat(COMMON_INGREDIENTS[0].category);
     setFormExpiry('');
     setFormStatus('In Stock');
+    setFormErrors({});
     setShowModal(true);
   };
 
@@ -86,12 +89,33 @@ export const PantryPage = () => {
     setFormCat(item.category);
     setFormExpiry(item.expiryDate || '');
     setFormStatus(item.status);
+    setFormErrors({});
     setShowModal(true);
+  };
+
+  const validatePantryForm = () => {
+    const errors = {};
+    if (!formName.trim()) {
+      errors.name = 'Please select an ingredient.';
+    }
+    const parsedQty = parseFloat(formQty);
+    if (formQty === '' || Number.isNaN(parsedQty) || parsedQty < 0) {
+      errors.quantity = 'Enter a valid non-negative quantity.';
+    }
+    if (!formUnit.trim()) {
+      errors.unit = 'Unit is required (e.g., g, ml, pieces).';
+    }
+    if (formExpiry && !/^\d{4}-\d{2}-\d{2}$/.test(formExpiry)) {
+      errors.expiryDate = 'Use a valid YYYY-MM-DD date.';
+    }
+    setFormErrors(errors);
+    if (errors.quantity) qtyInputRef.current?.focus();
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formName.trim()) return;
+    if (!validatePantryForm()) return;
 
     const sanitizedQty = Math.max(0, parseFloat(formQty) || 0);
     const finalStatus = sanitizedQty === 0 ? "Out of Stock" : formStatus;
@@ -133,16 +157,24 @@ export const PantryPage = () => {
     addToast(`Removed "${item.name}" from pantry`, 'info');
   };
 
-  const filteredPantry = pantry.filter(item => {
-    const matchSearch = item.name.toLowerCase().includes(search.toLowerCase()) || item.category.toLowerCase().includes(search.toLowerCase());
-    const matchCat = category === 'all' || item.category === category;
-    return matchSearch && matchCat;
-  });
+  const filteredPantry = useMemo(() => {
+    return pantry.filter((item) => {
+      const matchSearch =
+        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.category.toLowerCase().includes(search.toLowerCase());
+      const matchCat = category === 'all' || item.category === category;
+      return matchSearch && matchCat;
+    });
+  }, [pantry, search, category]);
 
-  const recipeMatches = recipes.map(recipe => ({
-    recipe,
-    match: computeRecipeMatch(recipe)
-  })).sort((a, b) => b.match.percent - a.match.percent);
+  const recipeMatches = useMemo(() => {
+    return recipes
+      .map((recipe) => ({
+        recipe,
+        match: computeRecipeMatch(recipe)
+      }))
+      .sort((a, b) => b.match.percent - a.match.percent);
+  }, [recipes, computeRecipeMatch]);
 
   return (
     <div className="container py-4">
@@ -283,17 +315,18 @@ export const PantryPage = () => {
                 <h5 className="modal-title font-serif text-white">{editItem ? 'Edit Ingredient' : 'Add New Ingredient'}</h5>
                 <button type="button" className="btn-close btn-close-white" onClick={() => setShowModal(false)}></button>
               </div>
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} noValidate>
                 <div className="modal-body p-4">
                   <div className="mb-3">
-                    <label className="form-label font-sans fw-bold small">Ingredient Name</label>
+                    <label htmlFor="pantry-name" className="form-label font-sans fw-bold small">Ingredient Name</label>
                     <select 
-                      className="form-select"
-                      required
+                      id="pantry-name"
+                      className={`form-select ${formErrors.name ? 'is-invalid' : ''}`}
                       value={formName}
                       onChange={(e) => {
                         const val = e.target.value;
                         setFormName(val);
+                        setFormErrors((prev) => ({ ...prev, name: undefined }));
                         const match = COMMON_INGREDIENTS.find(i => i.name === val);
                         if (match) {
                           if (match.category) setFormCat(match.category);
@@ -308,40 +341,48 @@ export const PantryPage = () => {
                         </option>
                       ))}
                     </select>
+                    {formErrors.name && <div className="invalid-feedback">{formErrors.name}</div>}
                   </div>
 
                   <div className="row g-3 mb-3">
                     <div className="col-6">
-                      <label className="form-label font-sans fw-bold small">Quantity</label>
+                      <label htmlFor="pantry-qty" className="form-label font-sans fw-bold small">Quantity</label>
                       <input 
+                        id="pantry-qty"
+                        ref={qtyInputRef}
                         type="number" 
                         step="any" 
                         min="0"
-                        className="form-control" 
-                        required 
+                        className={`form-control ${formErrors.quantity ? 'is-invalid' : ''}`}
                         value={formQty}
                         onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          setFormQty(isNaN(val) ? '' : Math.max(0, val));
+                          setFormQty(e.target.value);
+                          setFormErrors((prev) => ({ ...prev, quantity: undefined }));
                         }}
                       />
+                      {formErrors.quantity && <div className="invalid-feedback">{formErrors.quantity}</div>}
                     </div>
                     <div className="col-6">
-                      <label className="form-label font-sans fw-bold small">Unit</label>
+                      <label htmlFor="pantry-unit" className="form-label font-sans fw-bold small">Unit</label>
                       <input 
+                        id="pantry-unit"
                         type="text" 
-                        className="form-control" 
+                        className={`form-control ${formErrors.unit ? 'is-invalid' : ''}`}
                         placeholder="cloves, g, ml"
                         value={formUnit}
-                        onChange={(e) => setFormUnit(e.target.value)}
+                        onChange={(e) => {
+                          setFormUnit(e.target.value);
+                          setFormErrors((prev) => ({ ...prev, unit: undefined }));
+                        }}
                       />
+                      {formErrors.unit && <div className="invalid-feedback">{formErrors.unit}</div>}
                     </div>
                   </div>
 
                   <div className="row g-3 mb-3">
                     <div className="col-6">
-                      <label className="form-label font-sans fw-bold small">Category</label>
-                      <select className="form-select" value={formCat} onChange={(e) => setFormCat(e.target.value)}>
+                      <label htmlFor="pantry-category" className="form-label font-sans fw-bold small">Category</label>
+                      <select id="pantry-category" className="form-select" value={formCat} onChange={(e) => setFormCat(e.target.value)}>
                         <option value="Produce">Produce</option>
                         <option value="Dairy & Eggs">Dairy & Eggs</option>
                         <option value="Pantry Staples">Pantry Staples</option>
@@ -351,19 +392,24 @@ export const PantryPage = () => {
                       </select>
                     </div>
                     <div className="col-6">
-                      <label className="form-label font-sans fw-bold small">Expiry Date</label>
+                      <label htmlFor="pantry-expiry" className="form-label font-sans fw-bold small">Expiry Date</label>
                       <input 
+                        id="pantry-expiry"
                         type="date" 
-                        className="form-control"
+                        className={`form-control ${formErrors.expiryDate ? 'is-invalid' : ''}`}
                         value={formExpiry}
-                        onChange={(e) => setFormExpiry(e.target.value)}
+                        onChange={(e) => {
+                          setFormExpiry(e.target.value);
+                          setFormErrors((prev) => ({ ...prev, expiryDate: undefined }));
+                        }}
                       />
+                      {formErrors.expiryDate && <div className="invalid-feedback">{formErrors.expiryDate}</div>}
                     </div>
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label font-sans fw-bold small">Stock Status</label>
-                    <select className="form-select" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
+                    <label htmlFor="pantry-status" className="form-label font-sans fw-bold small">Stock Status</label>
+                    <select id="pantry-status" className="form-select" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                       <option value="In Stock">In Stock</option>
                       <option value="Low Stock">Low Stock</option>
                       <option value="Out of Stock">Out of Stock</option>

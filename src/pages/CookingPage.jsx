@@ -1,26 +1,83 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
 import { selectPantryItems } from '../store/pantrySlice';
-import { Flame, Timer, Wrench, Leaf, ArrowLeft, ArrowRight, CheckCircle, Check, X } from 'lucide-react';
+import { fetchOnlineRecipeById } from '../services/recipeApi';
+import { Flame, Timer, Wrench, Leaf, ArrowLeft, ArrowRight, CheckCircle, Check, X, ShoppingBag } from '../components/Icons';
+import { ServingsSelector } from '../components/ServingsSelector';
+import { scaleAmount, formatAmount, scaleInstructionText } from '../utils/recipeScaling';
 
 export const CookingPage = () => {
   const { recipeId } = useParams();
-  const { recipes, activeRecipeId, setCurrentPage, createTimer } = useKitchen();
+  const {
+    recipes,
+    allRecipes,
+    registerOnlineRecipes,
+    activeRecipeId,
+    setCurrentPage,
+    createTimer,
+    getRecipeServings,
+    setRecipeServings,
+    resetRecipeServings
+  } = useKitchen();
   const pantry = useSelector(selectPantryItems);
-  
-  const currentRecipe = (recipeId ? recipes.find(r => r.id === recipeId) : null) || recipes.find(r => r.id === activeRecipeId) || recipes[0];
+
+  const resolvedRecipe =
+    (recipeId ? allRecipes.find((r) => r.id === recipeId) : null) ||
+    allRecipes.find((r) => r.id === activeRecipeId) ||
+    recipes[0];
+
+  const [fetchedRecipe, setFetchedRecipe] = useState(null);
+  const [loadingOnline, setLoadingOnline] = useState(false);
+
+  useEffect(() => {
+    if (!recipeId || allRecipes.some((r) => r.id === recipeId) || !String(recipeId).startsWith('mealdb-')) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLoadingOnline(true);
+    fetchOnlineRecipeById(recipeId, controller.signal)
+      .then((meal) => {
+        if (meal) {
+          setFetchedRecipe(meal);
+          registerOnlineRecipes([meal]);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingOnline(false));
+    return () => controller.abort();
+  }, [recipeId, allRecipes, registerOnlineRecipes]);
+
+  const currentRecipe = fetchedRecipe?.id === recipeId ? fetchedRecipe : resolvedRecipe;
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [showAllIngredients, setShowAllIngredients] = useState(false);
 
-  const step = currentRecipe.instructions[currentStepIdx];
+  useEffect(() => {
+    setCurrentStepIdx(0);
+  }, [currentRecipe.id]);
+
+  const activeServings = getRecipeServings(currentRecipe);
+  const isScaled = activeServings !== currentRecipe.servings;
+
+  const step = currentRecipe.instructions[currentStepIdx] || currentRecipe.instructions[0];
   const totalSteps = currentRecipe.instructions.length;
   const progressPct = Math.round(((currentStepIdx + 1) / totalSteps) * 100);
 
-  const inStockNames = pantry
-    .filter(i => i.status !== 'Out of Stock')
-    .map(i => i.name.toLowerCase());
+  const inStockNames = useMemo(
+    () => pantry.filter((i) => i.status !== 'Out of Stock').map((i) => i.name.toLowerCase()),
+    [pantry]
+  );
+
+  if (loadingOnline) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="spinner-border text-terracotta mb-3" role="status" />
+        <p className="text-muted">Preparing recipe for Cooking Mode...</p>
+      </div>
+    );
+  }
 
   const handleStepNavigation = (dir) => {
     if (dir === 1 && currentStepIdx === totalSteps - 1) {
@@ -41,24 +98,87 @@ export const CookingPage = () => {
         <div>
           <span className="badge bg-terracotta text-white mb-2"><Flame size={12} className="me-1" /> Cooking In Progress</span>
           <h1 className="h2 font-serif text-white mb-1">{currentRecipe.title}</h1>
-          <p className="text-white-50 mb-0 small">
-            Prep: {currentRecipe.prepTime}m | Cook: {currentRecipe.cookTime}m | Servings: {currentRecipe.servings}
+          <p className="text-white-50 mb-2 small">
+            Prep: {currentRecipe.prepTime}m | Cook: {currentRecipe.cookTime}m
           </p>
+          <ServingsSelector
+            variant="dark"
+            servings={activeServings}
+            baseServings={currentRecipe.servings}
+            onChange={(val) => setRecipeServings(currentRecipe.id, val)}
+            onReset={() => resetRecipeServings(currentRecipe.id)}
+          />
         </div>
 
-        <div className="d-flex align-items-center gap-2 bg-white-10 p-2 rounded-3">
-          <span className="text-white-50 small">Jump to step:</span>
-          <select 
-            className="form-select form-select-sm bg-dark text-white border-secondary"
-            value={currentStepIdx}
-            onChange={(e) => setCurrentStepIdx(parseInt(e.target.value, 10))}
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <button
+            type="button"
+            className={`btn btn-sm ${showAllIngredients ? 'btn-auracook-primary' : 'btn-outline-light'}`}
+            onClick={() => setShowAllIngredients(prev => !prev)}
           >
-            {currentRecipe.instructions.map((inst, i) => (
-              <option key={i} value={i}>Step {inst.step}</option>
-            ))}
-          </select>
+            <ShoppingBag size={14} className="me-1" />
+            Ingredients ({activeServings}p)
+          </button>
+
+          <div className="d-flex align-items-center gap-2 bg-white-10 p-2 rounded-3">
+            <span className="text-white-50 small">Jump to step:</span>
+            <select 
+              className="form-select form-select-sm bg-dark text-white border-secondary"
+              value={currentStepIdx}
+              onChange={(e) => setCurrentStepIdx(parseInt(e.target.value, 10))}
+            >
+              {currentRecipe.instructions.map((inst, i) => (
+                <option key={i} value={i}>Step {inst.step}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
+
+      {showAllIngredients && (
+        <div className="glass-panel p-3 mb-4">
+          <div className="d-flex align-items-center justify-content-between mb-2">
+            <h6 className="font-serif mb-0 d-flex align-items-center gap-2">
+              <ShoppingBag size={16} className="text-terracotta" />
+              Scaled Ingredients for {activeServings} {activeServings === 1 ? 'Person' : 'Persons'}
+              {isScaled && (
+                <span className="servings-multiplier-pill">
+                  ×{Number((activeServings / currentRecipe.servings).toFixed(2))}
+                </span>
+              )}
+            </h6>
+            <button
+              type="button"
+              className="btn-close btn-sm"
+              aria-label="Close ingredients list"
+              onClick={() => setShowAllIngredients(false)}
+            ></button>
+          </div>
+          <div className="row g-2">
+            {currentRecipe.ingredients.map((ing, idx) => {
+              const hasItem = inStockNames.some(p => p.includes(ing.name.toLowerCase()) || ing.name.toLowerCase().includes(p));
+              const scaledQty = formatAmount(scaleAmount(ing.amount, currentRecipe.servings, activeServings));
+              return (
+                <div key={idx} className="col-sm-6 col-md-4">
+                  <div className="d-flex align-items-center justify-content-between p-2 rounded-3 bg-white border small">
+                    <span>
+                      <strong className={isScaled ? 'text-terracotta' : ''}>
+                        {scaledQty} {ing.unit}
+                      </strong>{' '}
+                      {ing.name}
+                    </span>
+                    {hasItem ? (
+                      <Check size={14} className="text-success flex-shrink-0" />
+                    ) : (
+                      <X size={14} className="text-danger flex-shrink-0" />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="progress mb-4" style={{ height: '8px', borderRadius: '4px' }}>
         <div className="progress-bar bg-terracotta" style={{ width: `${progressPct}%` }}></div>
@@ -85,7 +205,7 @@ export const CookingPage = () => {
           </div>
 
           <div className="step-instruction-text">
-            {step.text}
+            {scaleInstructionText(step.text, currentRecipe.servings, activeServings)}
           </div>
         </div>
 
@@ -114,6 +234,14 @@ export const CookingPage = () => {
                 {step.ingredients && step.ingredients.length > 0 ? (
                   step.ingredients.map((ing, idx) => {
                     const hasItem = inStockNames.some(p => p.includes(ing.toLowerCase()) || ing.toLowerCase().includes(p));
+                    const matchedIng = currentRecipe.ingredients.find(
+                      ri => ri.name.toLowerCase() === ing.toLowerCase() ||
+                            ri.name.toLowerCase().includes(ing.toLowerCase()) ||
+                            ing.toLowerCase().includes(ri.name.toLowerCase())
+                    );
+                    const scaledQty = matchedIng
+                      ? formatAmount(scaleAmount(matchedIng.amount, currentRecipe.servings, activeServings))
+                      : null;
                     return (
                       <span 
                         key={idx} 
@@ -121,6 +249,11 @@ export const CookingPage = () => {
                       >
                         {hasItem ? <Check size={12} className="me-1 text-success" /> : <X size={12} className="me-1 text-danger opacity-75" />}
                         {ing}
+                        {matchedIng && (
+                          <span className="ms-1 opacity-75">
+                            ({scaledQty} {matchedIng.unit})
+                          </span>
+                        )}
                       </span>
                     );
                   })

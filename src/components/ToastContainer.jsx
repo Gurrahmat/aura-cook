@@ -1,6 +1,6 @@
 import React from 'react';
 import { useKitchen } from '../context/KitchenContext';
-import { CheckCircle, AlertTriangle, Info } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Info } from './Icons';
 
 export const ToastContainer = () => {
   const { toasts } = useKitchen();
