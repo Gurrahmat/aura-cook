@@ -49,7 +49,8 @@ export const CookingPage = () => {
     return () => controller.abort();
   }, [recipeId, allRecipes, registerOnlineRecipes]);
 
-  const currentRecipe = fetchedRecipe?.id === recipeId ? fetchedRecipe : resolvedRecipe;
+  const currentRecipe =
+    (recipeId && fetchedRecipe?.id === recipeId) ? fetchedRecipe : resolvedRecipe;
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showAllIngredients, setShowAllIngredients] = useState(false);
