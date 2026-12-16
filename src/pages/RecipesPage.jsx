@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { selectPantryItems } from '../store/pantrySlice';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeDetailModal } from '../components/RecipeDetailModal';
 import { Search, RotateCcw, UtensilsCrossed, ShoppingBag } from 'lucide-react';
 
 export const RecipesPage = () => {
   const { recipes, computeRecipeMatch } = useKitchen();
+  const pantry = useSelector(selectPantryItems);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [difficulty, setDifficulty] = useState('all');

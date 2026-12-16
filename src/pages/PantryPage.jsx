@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { 
+  addPantryItem, 
+  updatePantryItem, 
+  deletePantryItem, 
+  resetPantryToStaples, 
+  selectPantryItems 
+} from '../store/pantrySlice';
 import { Search, Plus, Sparkles, Edit, Trash2, ChefHat, X } from 'lucide-react';
 
 const COMMON_INGREDIENTS = [
@@ -37,15 +45,14 @@ const COMMON_INGREDIENTS = [
 ];
 
 export const PantryPage = () => {
+  const dispatch = useDispatch();
+  const pantry = useSelector(selectPantryItems);
+
   const { 
-    pantry, 
     recipes, 
-    addPantryItem, 
-    updatePantryItem, 
-    deletePantryItem, 
-    resetPantryToStaples, 
     computeRecipeMatch,
-    navigateToCooking 
+    navigateToCooking,
+    addToast 
   } = useKitchen();
 
   const [search, setSearch] = useState('');
@@ -90,25 +97,40 @@ export const PantryPage = () => {
     const finalStatus = sanitizedQty === 0 ? "Out of Stock" : formStatus;
 
     if (editItem) {
-      updatePantryItem(editItem.id, {
-        name: formName.trim(),
-        quantity: sanitizedQty,
-        unit: formUnit.trim(),
-        category: formCat,
-        expiryDate: formExpiry,
-        status: finalStatus
-      });
+      dispatch(updatePantryItem({
+        id: editItem.id,
+        updatedFields: {
+          name: formName.trim(),
+          quantity: sanitizedQty,
+          unit: formUnit.trim(),
+          category: formCat,
+          expiryDate: formExpiry,
+          status: finalStatus
+        }
+      }));
+      addToast('Updated pantry item', 'info');
     } else {
-      addPantryItem({
+      dispatch(addPantryItem({
         name: formName.trim(),
         quantity: sanitizedQty,
         unit: formUnit.trim(),
         category: formCat,
         expiryDate: formExpiry,
         status: finalStatus
-      });
+      }));
+      addToast(`Added "${formName.trim()}" to pantry`, 'success');
     }
     setShowModal(false);
+  };
+
+  const handleResetToStaples = () => {
+    dispatch(resetPantryToStaples());
+    addToast('Restored common kitchen staples to pantry', 'success');
+  };
+
+  const handleDeleteItem = (item) => {
+    dispatch(deletePantryItem(item.id));
+    addToast(`Removed "${item.name}" from pantry`, 'info');
   };
 
   const filteredPantry = pantry.filter(item => {
@@ -130,7 +152,7 @@ export const PantryPage = () => {
           <p className="text-muted mb-0">Track kitchen stock, monitor expiry dates, and unlock recipe recommendations.</p>
         </div>
         <div className="d-flex flex-wrap gap-2">
-          <button className="btn btn-outline-secondary" onClick={resetPantryToStaples}>
+          <button className="btn btn-outline-secondary" onClick={handleResetToStaples}>
             <Sparkles size={16} className="me-1" /> Populate Common Staples
           </button>
           <button className="btn btn-auracook-primary" onClick={openAddModal}>
@@ -209,7 +231,7 @@ export const PantryPage = () => {
                             <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => openEditModal(item)}>
                               <Edit size={14} />
                             </button>
-                            <button className="btn btn-sm btn-outline-danger" onClick={() => deletePantryItem(item.id)}>
+                            <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteItem(item)}>
                               <Trash2 size={14} />
                             </button>
                           </td>

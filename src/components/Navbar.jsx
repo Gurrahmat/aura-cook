@@ -1,9 +1,12 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { selectPantryCount } from '../store/pantrySlice';
 import { Utensils, Home, BookOpen, Flame, Box, Timer } from 'lucide-react';
 
 export const Navbar = () => {
   const { currentPage, setCurrentPage, timers, setIsTimerDrawerOpen } = useKitchen();
+  const pantryCount = useSelector(selectPantryCount);
 
   return (
     <nav className="navbar navbar-expand-lg navbar-auracook">
@@ -52,6 +55,9 @@ export const Navbar = () => {
                 onClick={(e) => { e.preventDefault(); setCurrentPage('pantry'); }}
               >
                 <Box size={18} /> Pantry
+                <span className="badge rounded-pill bg-light text-dark ms-1" style={{ fontSize: '0.72rem' }}>
+                  {pantryCount}
+                </span>
               </a>
             </li>
           </ul>

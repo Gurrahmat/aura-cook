@@ -1,9 +1,12 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { selectPantryItems } from '../store/pantrySlice';
 import { Clock, Signal, Flame, Eye } from 'lucide-react';
 
 export const RecipeCard = ({ recipe, onOpenModal }) => {
   const { computeRecipeMatch, navigateToCooking } = useKitchen();
+  const pantry = useSelector(selectPantryItems);
   const match = computeRecipeMatch(recipe);
 
   let badgeClass = "badge-match-high";

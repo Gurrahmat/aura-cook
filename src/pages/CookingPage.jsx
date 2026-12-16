@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { selectPantryItems } from '../store/pantrySlice';
 import { Flame, Timer, Wrench, Leaf, ArrowLeft, ArrowRight, CheckCircle, Check, X } from 'lucide-react';
 
 export const CookingPage = () => {
-  const { recipes, activeRecipeId, setCurrentPage, createTimer, pantry } = useKitchen();
+  const { recipes, activeRecipeId, setCurrentPage, createTimer } = useKitchen();
+  const pantry = useSelector(selectPantryItems);
   
   const currentRecipe = recipes.find(r => r.id === activeRecipeId) || recipes[0];
   const [currentStepIdx, setCurrentStepIdx] = useState(0);

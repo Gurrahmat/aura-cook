@@ -1,9 +1,12 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import { useKitchen } from '../context/KitchenContext';
+import { selectPantryItems } from '../store/pantrySlice';
 import { X, ShoppingBag, Check, Flame } from 'lucide-react';
 
 export const RecipeDetailModal = ({ recipe, onClose }) => {
-  const { pantry, navigateToCooking } = useKitchen();
+  const { navigateToCooking } = useKitchen();
+  const pantry = useSelector(selectPantryItems);
   if (!recipe) return null;
 
   const pantryNames = pantry.filter(i => i.status !== 'Out of Stock').map(i => i.name.toLowerCase());

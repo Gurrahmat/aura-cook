@@ -1,23 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { DEFAULT_RECIPES } from '../data/recipes';
-import { DEFAULT_PANTRY } from '../data/defaultPantry';
+import { 
+  selectPantryItems, 
+  addPantryItem as addPantryAction, 
+  updatePantryItem as updatePantryAction, 
+  deletePantryItem as deletePantryAction, 
+  resetPantryToStaples as resetPantryAction 
+} from '../store/pantrySlice';
 
 const KitchenContext = createContext();
 
 export const KitchenProvider = ({ children }) => {
-  const [recipes] = useState(DEFAULT_RECIPES);
-  
-  const [pantry, setPantry] = useState(() => {
-    const saved = localStorage.getItem('auracook_pantry_react');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
-    }
-    return DEFAULT_PANTRY;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('auracook_pantry_react', JSON.stringify(pantry));
-  }, [pantry]);
+  const dispatch = useDispatch();
+  const recipes = DEFAULT_RECIPES;
+  const pantry = useSelector(selectPantryItems);
 
   const [timers, setTimers] = useState([]);
   const [isTimerDrawerOpen, setIsTimerDrawerOpen] = useState(false);
@@ -99,34 +96,23 @@ export const KitchenProvider = ({ children }) => {
   };
 
   const addPantryItem = (item) => {
-    const qty = Math.max(0, parseFloat(item.quantity) || 0);
-    const status = qty === 0 ? "Out of Stock" : (item.status || "In Stock");
-    const newItem = { ...item, quantity: qty, status, id: 'p_' + Date.now() };
-    setPantry(prev => [...prev, newItem]);
-    addToast(`Added "${newItem.name}" to pantry`, 'success');
+    dispatch(addPantryAction(item));
+    addToast(`Added "${item.name}" to pantry`, 'success');
   };
 
   const updatePantryItem = (id, updatedFields) => {
-    setPantry(prev => prev.map(i => {
-      if (i.id === id) {
-        const merged = { ...i, ...updatedFields };
-        const qty = Math.max(0, parseFloat(merged.quantity) || 0);
-        const status = qty === 0 ? "Out of Stock" : merged.status;
-        return { ...merged, quantity: qty, status };
-      }
-      return i;
-    }));
+    dispatch(updatePantryAction({ id, updatedFields }));
     addToast(`Updated pantry item`, 'info');
   };
 
   const deletePantryItem = (id) => {
     const item = pantry.find(i => i.id === id);
-    setPantry(prev => prev.filter(i => i.id !== id));
+    dispatch(deletePantryAction(id));
     if (item) addToast(`Removed "${item.name}" from pantry`, 'info');
   };
 
   const resetPantryToStaples = () => {
-    setPantry(DEFAULT_PANTRY);
+    dispatch(resetPantryAction());
     addToast(`Restored common kitchen staples to pantry`, 'success');
   };
 
